@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  web:
+    # Tells Compose to look inside the 'web' folder for the Dockerfile
+    build: ./web
+    ports:
+      - "8000:8000"
+    environment:
+      - DB_HOST=db
+      - DB_NAME=mydatabase
+      - DB_USER=db_user
+      - DB_PASSWORD=db_password
+    # Ensures the web app waits until the database health check passes
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=mydatabase
+      - POSTGRES_USER=db_user
+      - POSTGRES_PASSWORD=db_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    # Health check to make sure Postgres is actually ready to receive traffic
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U db_user -d mydatabase"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
